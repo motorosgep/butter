@@ -69,7 +69,8 @@ export function useSyncSystemScheme() {
   const mode = useAppearance((s) => s.mode);
   const hydrated = useAppearance((s) => s.hydrated);
   useEffect(() => {
-    if (!hydrated) return;
+    // Browsers have no system scheme to override (react-native-web leaves this out); useTheme still applies the choice.
+    if (!hydrated || typeof Appearance.setColorScheme !== 'function') return;
     Appearance.setColorScheme(mode === 'system' ? 'unspecified' : mode);
   }, [mode, hydrated]);
 }

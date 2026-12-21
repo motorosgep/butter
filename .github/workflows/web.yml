@@ -1,0 +1,55 @@
+# Publishes Butter's web build for ihost-bridge, which serves it on port 9901 next to the hub.
+# The build is a zip of `expo export --platform web` (with gzip copies the bridge sends as-is),
+# attached to the release tagged `web`. The bridge checks that release every few hours.
+name: Web build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - 'scripts/**'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-build
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Export
+        run: npx expo export --platform web --output-dir web-build
+
+      - name: Precompress
+        run: find web-build -type f \( -name '*.js' -o -name '*.html' -o -name '*.json' -o -name '*.css' -o -name '*.ttf' -o -name '*.svg' \) -size +1k -exec gzip -9 -k -n {} \;
+
+      - name: Zip
+        run: cd web-build && zip -qr ../butter-web.zip .
+
+      - name: Publish to the `web` release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Butter's web build for ihost-bridge, from ${GITHUB_SHA::7}. The bridge downloads butter-web.zip from here."
+          if gh release view web > /dev/null 2>&1; then
+            gh release edit web --notes "$notes" --prerelease
+          else
+            gh release create web --title "Web build" --notes "$notes" --prerelease --target "$GITHUB_SHA"
+          fi
+          gh release upload web butter-web.zip --clobber

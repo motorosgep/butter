@@ -4,15 +4,17 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, TextInput, View } fro
 
 import { Body, Button, Card, Heading, Icon, Row, Screen, Title, useColors } from '@/components/ui';
 import { DEMO_BASE_URL } from '@/lib/demo/client';
-import { discoveryAvailable, normaliseAddress, probeHub, scanForHubs, type FoundHub } from '@/lib/hub/discovery';
+import { discoveryAvailable, normaliseAddress, pageOrigin, probeHub, scanForHubs, type FoundHub } from '@/lib/hub/discovery';
 import { useHub } from '@/lib/hub/store';
 
 export default function Onboarding() {
   const c = useColors();
   const addHub = useHub((s) => s.addHub);
   const canScan = discoveryAvailable();
+  // On the web the bridge that serves this page forwards to its hub, so that hub is the one on offer.
+  const origin = pageOrigin();
   const [found, setFound] = useState<FoundHub[]>([]);
-  const [scanning, setScanning] = useState(canScan);
+  const [scanning, setScanning] = useState(canScan || origin !== undefined);
   const [address, setAddress] = useState('');
   const [probing, setProbing] = useState(false);
 
@@ -25,6 +27,14 @@ export default function Onboarding() {
     setFound([]);
     void scanForHubs(6_000, addFound).finally(() => setScanning(false));
   };
+
+  useEffect(() => {
+    if (!origin) return;
+    void probeHub(origin)
+      .then((info) => addFound({ name: info.name, host: info.domain || info.ip, address: info.ip, baseUrl: origin, info }))
+      .catch(() => undefined)
+      .finally(() => setScanning(false));
+  }, [origin]);
 
   useEffect(() => {
     // Initial scan: state is already "scanning"; results and completion arrive asynchronously.
@@ -63,9 +73,14 @@ export default function Onboarding() {
           <Heading>On this network</Heading>
           {scanning ? <ActivityIndicator /> : canScan ? <Button title="Scan again" variant="secondary" icon="refresh" onPress={scan} /> : null}
         </Row>
-        {!canScan ? (
+        {!canScan && !origin ? (
           <Body muted style={{ marginTop: 8 }}>
             Automatic discovery needs the full app build. Type the hub&apos;s address below instead.
+          </Body>
+        ) : null}
+        {origin && !scanning && found.length === 0 ? (
+          <Body muted style={{ marginTop: 8 }}>
+            The bridge that serves this page could not reach its hub. Check the hub address in the bridge&apos;s settings.
           </Body>
         ) : null}
         {found.map((hub) => (
@@ -88,6 +103,8 @@ export default function Onboarding() {
           </Body>
         ) : null}
 
+        {origin ? null : (
+          <>
         <Heading style={{ marginTop: 28 }}>Enter an address</Heading>
         <Body muted style={{ marginTop: 4 }}>
           The hub&apos;s IP or hostname, or a VPN / remote-access URL.
@@ -107,6 +124,8 @@ export default function Onboarding() {
           />
           <Button title="Connect" busy={probing} disabled={!address.trim()} onPress={() => void connectTo(normaliseAddress(address))} />
         </Row>
+          </>
+        )}
 
         <Heading style={{ marginTop: 32 }}>No hub yet?</Heading>
         <Body muted style={{ marginTop: 4 }}>

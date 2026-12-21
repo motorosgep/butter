@@ -7,6 +7,8 @@
  * it degrades to "type the address" (the caller sees `available: false`).
  */
 
+import { Platform } from 'react-native';
+
 import { CubeClient } from '../cube/client';
 import type { BridgeInfo } from '../cube/types';
 
@@ -28,6 +30,8 @@ type ZeroconfLike = {
 };
 
 function loadZeroconf(): (new () => ZeroconfLike) | undefined {
+  // Browsers cannot browse mDNS; the web build is served by the bridge, which knows its hub.
+  if (Platform.OS === 'web') return undefined;
   try {
     // Resolved at runtime so Expo Go (which lacks the native module) still runs the app.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -95,4 +99,28 @@ export function normaliseAddress(input: string): string {
 /** Probe a base URL: resolves with the gateway's info or throws. */
 export async function probeHub(baseUrl: string): Promise<BridgeInfo> {
   return new CubeClient({ baseUrl, timeoutMs: 5_000 }).bridgeInfo();
+}
+
+/**
+ * On the web, Butter is served by ihost-bridge, which forwards `/open-api` to its hub:
+ * the page's own origin is the hub's address (the gateway itself sends no CORS headers,
+ * so a browser cannot call it from anywhere else). `undefined` in the apps.
+ */
+export function pageOrigin(): string | undefined {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
+  return window.location.origin;
+}
+
+/**
+ * The hub's own web console, for the Allow step of pairing. On the web the hub address
+ * is the bridge's Butter port, so the console is the same host on the default port.
+ */
+export function hubConsoleUrl(baseUrl: string): string {
+  if (Platform.OS !== 'web') return baseUrl;
+  try {
+    const url = new URL(baseUrl);
+    return `${url.protocol}//${url.hostname}`;
+  } catch {
+    return baseUrl;
+  }
 }

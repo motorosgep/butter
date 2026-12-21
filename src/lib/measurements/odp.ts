@@ -12,11 +12,15 @@
  *
  * Files are fetched straight from the portal and unpacked on the phone, so no
  * server of ours sits in between and nothing but the station id goes out.
+ * The portal sends no CORS headers, so in a browser the files come through the
+ * ihost-bridge page that serves Butter (`/odp/...`, a fixed forward to the portal).
  */
 
 import { strFromU8, unzipSync } from 'fflate';
 
-export const ODP_BASE = 'https://odp.met.hu/climate/observations_hungary';
+const PORTAL_BASE = 'https://odp.met.hu/climate/observations_hungary';
+const pageOrigin = (globalThis as { location?: { origin?: string; protocol?: string } }).location;
+export const ODP_BASE = pageOrigin?.origin && /^https?:$/.test(pageOrigin.protocol ?? '') ? `${pageOrigin.origin}/odp/climate/observations_hungary` : PORTAL_BASE;
 export const ODP_HOME = 'https://odp.met.hu/';
 export const ODP_ATTRIBUTION = 'Source: HungaroMet, Meteorological Data Repository (odp.met.hu), CC BY 4.0';
 

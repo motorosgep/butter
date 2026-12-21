@@ -48,7 +48,8 @@ export class CubeClient {
     this.baseUrl = options.baseUrl.replace(/\/+$/, '');
     this.token = options.token;
     this.appName = options.appName ?? 'Butter';
-    this.fetchImpl = options.fetch ?? fetch;
+    // Bound: browsers refuse `fetch` called as a method of another object ("Illegal invocation").
+    this.fetchImpl = options.fetch ?? ((input, init) => fetch(input, init));
     this.timeoutMs = options.timeoutMs ?? 10_000;
   }
 

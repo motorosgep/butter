@@ -3,13 +3,12 @@
  * connection, and the actions screens call.
  *
  * Hub addresses and names live in AsyncStorage; tokens live in the secure
- * store, keyed by hub id. Device state is kept in memory and fed by the event
+ * store (`secret.ts`; localStorage on the web), keyed by hub id. Device state is kept in memory and fed by the event
  * stream; commands are applied optimistically and corrected by the hub's
  * own update event.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -17,6 +16,7 @@ import { DemoHistory } from '../demo/history';
 import { HistoryClient, defaultHistoryUrl, probeHistory, type HistorySource } from '../history/client';
 import { clearSparklines } from '../history/sparkline';
 import { discoveryAvailable, probeHub, scanForHubs } from './discovery';
+import { deleteSecret, getSecret, setSecret } from './secret';
 
 import { PIN_TAG } from '../cube/appearance';
 import { mergeState } from '../cube/capabilities';
@@ -103,7 +103,7 @@ const tokenKey = (id: string) => `butter.token.${id.replace(/[^A-Za-z0-9._-]/g, 
 
 /** The hub's access token, for bridge pages that only answer apps paired with the hub (the home network). */
 export function hubToken(id: string): Promise<string | null> {
-  return SecureStore.getItemAsync(tokenKey(id));
+  return getSecret(tokenKey(id));
 }
 
 let subscription: Subscription | undefined;
@@ -131,7 +131,7 @@ export const useHub = create<HubState>((set, get) => ({
     const id = partial.demo ? 'demo' : partial.info?.deviceid ?? partial.baseUrl.replace(/[^A-Za-z0-9]/g, '-');
     const hub: Hub = { ...partial, id };
     if (hub.demo && hub.place === undefined) hub.place = DEMO_PLACE;
-    if (!hub.demo) await SecureStore.setItemAsync(tokenKey(id), token);
+    if (!hub.demo) await setSecret(tokenKey(id), token);
     const hubs = [...get().hubs.filter((h) => h.id !== id), hub];
     await AsyncStorage.multiSet([
       [HUBS_KEY, JSON.stringify(hubs)],
@@ -146,7 +146,7 @@ export const useHub = create<HubState>((set, get) => ({
   async removeHub(id) {
     const hubs = get().hubs.filter((h) => h.id !== id);
     await AsyncStorage.setItem(HUBS_KEY, JSON.stringify(hubs));
-    if (id !== 'demo') await SecureStore.deleteItemAsync(tokenKey(id)).catch(() => undefined);
+    if (id !== 'demo') await deleteSecret(tokenKey(id)).catch(() => undefined);
     if (get().activeHubId === id) {
       get().disconnect();
       const next = hubs[0]?.id;
@@ -174,7 +174,7 @@ export const useHub = create<HubState>((set, get) => ({
     if (hub.demo) {
       client = new DemoClient();
     } else {
-      const token = await SecureStore.getItemAsync(tokenKey(hub.id));
+      const token = await getSecret(tokenKey(hub.id));
       if (!token) {
         set({ status: 'unauthorised', statusDetail: 'no token stored for this hub' });
         return;
