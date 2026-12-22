@@ -1,10 +1,15 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Body, Button, Card, Heading, Icon, Row, Screen, Title, useColors } from '@/components/ui';
 import { CubeClient } from '@/lib/cube/client';
+import { hubConsoleUrl } from '@/lib/hub/discovery';
+import { waitForHubToken } from '@/lib/hub/pairing';
 import { useHub } from '@/lib/hub/store';
+
+const WEB = Platform.OS === 'web';
 
 export default function Pair() {
   const c = useColors();
@@ -26,8 +31,7 @@ export default function Pair() {
   useEffect(() => {
     cancelled.current = false;
     const client = new CubeClient({ baseUrl, appName: 'Butter' });
-    client
-      .waitForToken(300_000, 2_000, (n) => setSeconds(n * 2))
+    waitForHubToken(baseUrl, setSeconds, () => cancelled.current)
       .then(async (token) => {
         if (cancelled.current) return;
         const info = await client.bridgeInfo().catch(() => undefined);
@@ -49,7 +53,13 @@ export default function Pair() {
   // The hub only shows its Allow dialog to a console page while token requests
   // keep arriving. A system browser tab pauses this app and stops the polling,
   // so the console is opened in a WebView inside the app, where polling continues.
+  // In a browser the console opens in a tab of its own (the hub's page will not show inside
+  // Butter's), and the bridge keeps asking for the token while Butter's tab is in the background.
   const openConsole = () => {
+    if (WEB) {
+      void WebBrowser.openBrowserAsync(hubConsoleUrl(baseUrl));
+      return;
+    }
     consoleOpen.current = true;
     router.push({ pathname: '/onboarding/console', params: { baseUrl } });
   };
@@ -63,10 +73,26 @@ export default function Pair() {
         </Body>
 
         <Card style={{ marginTop: 24 }}>
-          <Step n={1} title="Open the hub's web console" body="It opens right here in Butter. Sign in if the hub asks you to. Keep Butter open: the hub only shows the dialog while Butter is asking." />
+          <Step
+            n={1}
+            title="Open the hub's web console"
+            body={
+              WEB
+                ? 'It opens in a new tab. Sign in if the hub asks you to. The bridge keeps asking the hub while you are there.'
+                : "It opens right here in Butter. Sign in if the hub asks you to. Keep Butter open: the hub only shows the dialog while Butter is asking."
+            }
+          />
           <Button title="Open console" icon="open-in-new" variant="secondary" onPress={openConsole} style={{ alignSelf: 'flex-start', marginLeft: 38, marginTop: 8 }} />
           <View style={{ height: 18 }} />
-          <Step n={2} title="Press Allow" body='A dialog titled "Get eWeLink CUBE access token" appears there. Press Allow within five minutes; the console closes on its own once Butter is paired.' />
+          <Step
+            n={2}
+            title="Press Allow"
+            body={
+              WEB
+                ? 'A dialog titled "Get eWeLink CUBE access token" appears there. Press Allow within five minutes, then come back to this tab.'
+                : 'A dialog titled "Get eWeLink CUBE access token" appears there. Press Allow within five minutes; the console closes on its own once Butter is paired.'
+            }
+          />
         </Card>
 
         <Card style={{ marginTop: 14 }}>
