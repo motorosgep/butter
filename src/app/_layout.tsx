@@ -8,7 +8,7 @@ import {
   PlusJakartaSans_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -26,6 +26,8 @@ export default function RootLayout() {
   const hydrateLook = useAppearance((s) => s.hydrate);
   useSyncSystemScheme();
   useIdleOverview();
+  // The overview turns the whole panel black at rest, so it keeps clear of the edges itself.
+  const fullBleed = usePathname() === '/overview';
   // The themes' typefaces (Plus Jakarta Sans for Butter, Archivo for Bold Blocks). If a file fails to load, screens fall back to the system font rather than wait.
   const [fontsLoaded, fontError] = useFonts({
     Archivo_500Medium,
@@ -78,5 +80,5 @@ export default function RootLayout() {
     </Stack>
   );
   if (!TV) return stack;
-  return <View style={{ flex: 1, paddingHorizontal: TV_EDGE.horizontal, paddingVertical: TV_EDGE.vertical, backgroundColor: c.background }}>{stack}</View>;
+  return <View style={{ flex: 1, paddingHorizontal: fullBleed ? 0 : TV_EDGE.horizontal, paddingVertical: fullBleed ? 0 : TV_EDGE.vertical, backgroundColor: c.background }}>{stack}</View>;
 }
