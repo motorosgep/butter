@@ -1,9 +1,10 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { DeviceControls } from '@/components/device-controls';
 import { DeviceHistory } from '@/components/device-history';
+import { Pressable } from '@/components/pressable';
 import { Body, Button, Card, Chip, Empty, Heading, Icon, Row, Screen, useColors } from '@/components/ui';
 import { isPinned } from '@/lib/cube/appearance';
 import { categoryInfo, isOn, readouts, roomOf } from '@/lib/cube/capabilities';

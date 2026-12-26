@@ -128,6 +128,7 @@ cd butter
 npm install
 npx eas-cli@latest login
 npx eas-cli@latest build --platform ios --profile preview        # or: --platform android
+npx eas-cli@latest build --platform android --profile tv         # Android TV / Google TV (install the APK with adb)
 ```
 
 Install the build EAS hands you (iOS needs your device registered with EAS

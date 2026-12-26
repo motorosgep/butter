@@ -3,12 +3,14 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import createIconSet from '@expo/vector-icons/createIconSet';
 import type { ComponentProps, ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, Switch, View, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { TV } from '@/lib/tv';
 import { useTheme, type ResolvedTheme } from '@/theme';
 
+import { Pressable } from './pressable';
 import { lucideFor } from './icons';
 import lucideGlyphs from './lucide-glyphs.json';
 import { Text } from './text';
@@ -105,6 +107,27 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
   return <View style={base}>{children}</View>;
 }
 
+/** A card with a switch at its right. On a TV the whole card is the switch, so the focus ring is easy to see. */
+export function SwitchCard({ children, value, disabled, onChange }: { children: ReactNode; value: boolean; disabled?: boolean; onChange: (value: boolean) => void }) {
+  const c = useColors();
+  const row = (control: ReactNode) => (
+    <Row between>
+      <View style={{ flex: 1 }}>{children}</View>
+      {control}
+    </Row>
+  );
+  if (!TV) return <Card>{row(<Switch value={value} disabled={disabled} onValueChange={onChange} trackColor={{ true: c.accent }} />)}</Card>;
+  return (
+    <Card onPress={() => !disabled && onChange(!value)}>
+      {row(
+        <View style={[styles.pill, { backgroundColor: value ? c.accent : c.backgroundSelected, opacity: disabled ? 0.5 : 1 }]}>
+          <Text style={[styles.chipText, { color: value ? c.onAccent : c.text }]}>{value ? 'On' : 'Off'}</Text>
+        </View>,
+      )}
+    </Card>
+  );
+}
+
 export function Row({ children, style, between }: { children: ReactNode; style?: StyleProp<ViewStyle>; between?: boolean }) {
   return <View style={[styles.row, between && styles.between, style]}>{children}</View>;
 }
@@ -176,6 +199,7 @@ const styles = StyleSheet.create({
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 18, borderRadius: 12 },
   buttonText: { fontSize: 15, fontWeight: '600' },
   chip: { paddingVertical: 7, paddingHorizontal: 13, borderRadius: 999 },
+  pill: { minWidth: 56, alignItems: 'center', paddingVertical: 7, paddingHorizontal: 13, borderRadius: 999 },
   chipText: { fontSize: 14, fontWeight: '500' },
   empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 32 },
 });

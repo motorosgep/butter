@@ -71,3 +71,13 @@ jobs:
         run: |
           first_line="$(printf '%s\n' "$MESSAGE" | head -n 1 | cut -c1-120)"
           eas update --channel "$CHANNEL" --environment "$CHANNEL" --message "${first_line:-Update}" --non-interactive
+
+      # TV builds have their own native configuration, so their own fingerprint and channel (`tv` in eas.json).
+      - name: Publish update for TVs
+        if: steps.token.outputs.present == 'true' && github.event_name == 'push'
+        env:
+          BUTTER_TV: '1'
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          first_line="$(printf '%s\n' "$MESSAGE" | head -n 1 | cut -c1-120)"
+          eas update --channel tv --environment preview --platform android --message "${first_line:-Update}" --non-interactive

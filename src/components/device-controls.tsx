@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 
 import { capitalise, commandFor, controlValue, controls, type Control } from '@/lib/cube/capabilities';
 import type { Device } from '@/lib/cube/types';
 import { useHub } from '@/lib/hub/store';
 
+import { Pressable } from './pressable';
 import { Slider } from './slider';
-import { Body, Button, Card, Chip, Heading, Icon, Row, useColors } from './ui';
+import { Body, Button, Card, Chip, Heading, Icon, Row, SwitchCard, useColors } from './ui';
 import { Text } from '@/components/text';
 
 export function DeviceControls({ device }: { device: Device }) {
@@ -50,12 +51,9 @@ function ControlRow({ device, control }: { device: Device; control: Control }) {
     case 'toggle':
     case 'switch':
       return (
-        <Card>
-          <Row between>
-            <Heading>{control.label}</Heading>
-            <Switch value={value === true} disabled={disabled} onValueChange={(v) => void send(control, v)} trackColor={{ true: c.accent }} />
-          </Row>
-        </Card>
+        <SwitchCard value={value === true} disabled={disabled} onChange={(v) => void send(control, v)}>
+          <Heading>{control.label}</Heading>
+        </SwitchCard>
       );
     case 'level': {
       const num = typeof value === 'number' ? value : undefined;

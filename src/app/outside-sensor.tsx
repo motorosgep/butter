@@ -5,8 +5,9 @@
  * shows the sensor's reading and how long ago the hub last heard from it.
  */
 
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
 import { Body, Empty, Heading, Icon, cardChrome, useColors } from '@/components/ui';
 import { roomOf } from '@/lib/cube/capabilities';

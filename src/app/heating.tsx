@@ -7,10 +7,11 @@
  */
 
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
-import { Body, Button, Card, Empty, Heading, Icon, Row, Screen, useColors } from '@/components/ui';
+import { Body, Button, Card, Empty, Heading, Icon, Row, Screen, SwitchCard, useColors } from '@/components/ui';
 import type { Climate } from '@/lib/climate/bridge';
 import { useClimate, type ClimateState } from '@/lib/climate/store';
 import { ago } from '@/lib/network/bridge';
@@ -83,15 +84,10 @@ function HeatingView({ climate, state }: { climate: Climate; state: ClimateState
   const heating = climate.heating;
   return (
     <View>
-      <Card>
-        <Row between>
-          <View style={{ flex: 1 }}>
-            <Heading>Room control</Heading>
-            <Body muted style={{ marginTop: 2 }}>{s.enabled ? 'The bridge switches heating from your rooms' : 'Off: the heat pump runs on its own setting'}</Body>
-          </View>
-          <Switch value={s.enabled} disabled={busy} trackColor={{ true: c.accent }} onValueChange={toggle} />
-        </Row>
-      </Card>
+      <SwitchCard value={s.enabled} disabled={busy} onChange={toggle}>
+        <Heading>Room control</Heading>
+        <Body muted style={{ marginTop: 2 }}>{s.enabled ? 'The bridge switches heating from your rooms' : 'Off: the heat pump runs on its own setting'}</Body>
+      </SwitchCard>
 
       <Card style={{ marginTop: 10 }}>
         <Row between style={{ alignItems: 'flex-end' }}>

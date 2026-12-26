@@ -10,11 +10,15 @@
  *    inline slider or the climate readings.
  *
  * Long-pressing any tile pins or unpins it.
+ *
+ * On a TV the remote cannot reach a button inside a tile or long-press one, so
+ * OK on a light, plug or fan switches it, and the tile's other buttons (details,
+ * − and +) stand beside it. Pinning is on the device's own page.
  */
 
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 
 import { activeAccent, alpha, climateReading, heroReading, isPinned, mix, tileIcon, type Accent, type HeroReading } from '@/lib/cube/appearance';
@@ -22,7 +26,9 @@ import { capitalise, commandFor, controls, controlValue, hasCapability, isContro
 import type { Device } from '@/lib/cube/types';
 import { useSparkline } from '@/lib/history/sparkline';
 import { useHub } from '@/lib/hub/store';
+import { TV } from '@/lib/tv';
 
+import { Pressable } from './pressable';
 import { Slider } from './slider';
 import { Sparkline } from './sparkline';
 import { Icon, caps, cardChrome, outlineIcon, useColors } from './ui';
@@ -39,6 +45,7 @@ function legible(color: string, c: Palette): string {
 export function DeviceTile({ device, wide = false }: { device: Device; wide?: boolean }) {
   const c = useColors();
   const setPinned = useHub((s) => s.setPinned);
+  const control = useHub((s) => s.control);
   const hero = useMemo(() => heroReading(device, c.readings), [device, c.readings]);
   const accent = activeAccent(device);
   const background = accent ? mix(c.backgroundElement, c.state[accent.tone], c.tint.tile) : c.backgroundElement;
@@ -55,13 +62,19 @@ export function DeviceTile({ device, wide = false }: { device: Device; wide?: bo
     ]);
   };
 
-  return (
+  // Climate devices open instead of switching: turning the heating off should take more than one stray OK.
+  const climate = !hero && climateReading(device, c.readings) !== undefined;
+  const switches = TV && !hero && !climate && canSwitch(device);
+  const toggle = () => void control(device.serial_number, { power: { powerState: isOn(device) ? 'off' : 'on' } }).catch(() => undefined);
+
+  const tile = (
     <Pressable
-      onPress={open}
+      onPress={switches ? toggle : open}
       onLongPress={menu}
-      accessibilityRole="button"
+      accessibilityRole={switches ? 'switch' : 'button'}
+      accessibilityState={switches ? { checked: isOn(device) } : undefined}
       accessibilityLabel={device.name}
-      accessibilityHint="Opens the device. Long press to pin or unpin."
+      accessibilityHint={switches ? 'Switches the device.' : TV ? 'Opens the device.' : 'Opens the device. Long press to pin or unpin.'}
       style={({ pressed }) => [
         styles.tile,
         wide ? [styles.wide, hero && styles.wideHero] : hero ? styles.heroTile : null,
@@ -74,6 +87,31 @@ export function DeviceTile({ device, wide = false }: { device: Device; wide?: bo
       {hero ? <HeroBody device={device} hero={hero} wide={wide} c={c} /> : <ControlBody device={device} accent={accent} wide={wide} c={c} />}
     </Pressable>
   );
+  if (!TV) return tile;
+
+  const setpoint = wide && climate && device.online && isOn(device) !== false ? setpointOf(device) : undefined;
+  if (!switches && !setpoint) return tile;
+  return (
+    <View style={styles.beside}>
+      {tile}
+      {setpoint ? <SetpointButtons device={device} setpoint={setpoint} c={c} tint={c.text} /> : null}
+      {switches ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${device.name} details`} onPress={open} style={[styles.details, { backgroundColor: c.backgroundElement, borderRadius: c.shape.well.radius }]}>
+          <Icon name="chevron-right" size={20} color={c.textSecondary} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** Whether the device has an on/off that can be used right now. */
+function canSwitch(device: Device): boolean {
+  const power = hasCapability(device, 'power');
+  return power !== undefined && isControllable(power) && device.online;
+}
+
+function setpointOf(device: Device): SetpointControl | undefined {
+  return controls(device).find((x): x is SetpointControl => x.kind === 'setpoint');
 }
 
 // ----- hero (sensors) ---------------------------------------------------------------
@@ -166,8 +204,6 @@ function batteryIcon(text: string): string {
 function IconWell({ device, accentColor, c }: { device: Device; accentColor: string | undefined; c: Palette }) {
   const control = useHub((s) => s.control);
   const on = isOn(device);
-  const powerCap = hasCapability(device, 'power');
-  const canToggle = powerCap !== undefined && isControllable(powerCap) && device.online;
   const well = [
     styles.well,
     { backgroundColor: accentColor ?? c.backgroundSelected, borderRadius: c.shape.well.radius },
@@ -176,7 +212,7 @@ function IconWell({ device, accentColor, c }: { device: Device; accentColor: str
   ];
   const accent = activeAccent(device);
   const icon = <Icon name={outlineIcon(tileIcon(device, accent))} size={20} color={accent ? c.onState[accent.tone] : c.textSecondary} />;
-  if (!canToggle) return <View style={well}>{icon}</View>;
+  if (TV || !canSwitch(device)) return <View style={well}>{icon}</View>;
   return (
     <Pressable
       hitSlop={6}
@@ -210,23 +246,20 @@ function ControlBody({ device, accent, wide, c }: { device: Device; accent: Acce
           <Text numberOfLines={1} style={[styles.summary, caps(c), { color: subColor }]}>
             {summary(device)}
           </Text>
-          {brightness !== undefined ? (
-            <View style={[styles.bar, { backgroundColor: alpha(activeColor, 0.22) }]}>
-              <View style={[styles.barFill, { width: `${brightness}%`, backgroundColor: legible(activeColor, c) }]} />
-            </View>
-          ) : null}
+          {brightness !== undefined ? <LevelBar percent={brightness} color={activeColor} c={c} /> : null}
         </View>
       </>
     );
   }
 
   const climate = climateReading(device, c.readings);
-  const setpoint = controls(device).find((x): x is SetpointControl => x.kind === 'setpoint');
-  const level = device.online && !climate ? inlineLevel(device, on) : undefined;
+  const setpoint = setpointOf(device);
+  // A slider inside the tile is out of the remote's reach; a TV shows the level as a bar instead.
+  const level = !TV && device.online && !climate ? inlineLevel(device, on) : undefined;
   // While heating or cooling the room reading takes the state's colour; idle, the temperature scale's.
   // On light backgrounds the state colour itself, darkened to read; on dark ones its lighter blend with the text.
   const currentColor = accentColor ? (c.readingShade ? legible(accentColor, c) : subColor) : climate?.currentColor ? legible(climate.currentColor, c) : c.text;
-  const nudging = !!setpoint && on !== false && device.online;
+  const nudging = !TV && !!setpoint && on !== false && device.online;
   const heroStyle = [styles.hero, styles.heroClimate, { fontWeight: c.type.hero }];
 
   return (
@@ -258,7 +291,16 @@ function ControlBody({ device, accent, wide, c }: { device: Device; accent: Acce
         {nudging ? <SetpointButtons device={device} setpoint={setpoint} c={c} tint={subColor} /> : null}
       </View>
       {level ? <InlineLevel device={device} level={level} color={activeColor} c={c} /> : null}
+      {TV && brightness !== undefined ? <LevelBar percent={brightness} color={activeColor} c={c} /> : null}
     </>
+  );
+}
+
+function LevelBar({ percent, color, c }: { percent: number; color: string; c: Palette }) {
+  return (
+    <View style={[styles.bar, { backgroundColor: alpha(color, 0.22) }]}>
+      <View style={[styles.barFill, { width: `${percent}%`, backgroundColor: legible(color, c) }]} />
+    </View>
   );
 }
 
@@ -275,7 +317,7 @@ function SetpointButtons({ device, setpoint, c, tint }: { device: Device; setpoi
   };
   const button = [styles.round, { backgroundColor: c.raised }, c.cardOutline ? { borderWidth: StyleSheet.hairlineWidth, borderColor: c.cardOutline } : null];
   return (
-    <View style={styles.roundRow}>
+    <View style={TV ? styles.roundColumn : styles.roundRow}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Lower ${device.name} target`} onPress={() => nudge(-1)} style={({ pressed }) => [...button, { opacity: pressed ? 0.6 : 1 }]}>
         <Icon name="minus" size={22} color={tint} />
       </Pressable>
@@ -361,6 +403,9 @@ const styles = StyleSheet.create({
   barFill: { height: 4, borderRadius: 2 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   roundRow: { flexDirection: 'row', gap: 8 },
+  roundColumn: { justifyContent: 'center', gap: 10 },
+  beside: { flex: 1, flexDirection: 'row', gap: 8 },
+  details: { width: 30, alignItems: 'center', justifyContent: 'center' },
   wideText: { flex: 1, marginLeft: 12, marginRight: 10 },
   label: { fontSize: 13, fontWeight: '600' },
   heroRow: { flexDirection: 'row', alignItems: 'baseline', gap: 7, marginTop: 6 },

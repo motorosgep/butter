@@ -8,10 +8,11 @@
 
 import { Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 
 import { BarChart, LineChart, type Bar, type Tick } from '@/components/chart';
+import { Pressable } from '@/components/pressable';
 import { Body, Button, Card, Chip, Empty, Heading, Icon, Row, Screen, useColors } from '@/components/ui';
 import { selectActiveHub, useHub } from '@/lib/hub/store';
 import type { Span } from '@/lib/solar/bridge';

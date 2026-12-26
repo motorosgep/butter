@@ -5,10 +5,11 @@
  */
 
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 
 import { Body, Button, Card, Heading, Icon, Row, useColors } from '@/components/ui';
 import { Text } from '@/components/text';
+import { Pressable } from './pressable';
 import { useHub } from '@/lib/hub/store';
 
 const LABEL: Record<string, [string, string]> = {

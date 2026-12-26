@@ -2,8 +2,9 @@ import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { Pressable } from '@/components/pressable';
 import { StatusBanner } from '@/components/status-banner';
 import { Body, Button, Card, Chip, Heading, Icon, Row, Screen, Title, useColors } from '@/components/ui';
 import { defaultHistoryUrl } from '@/lib/history/client';
@@ -98,6 +99,7 @@ export default function Settings() {
 
         {hub ? <SolarSettings /> : null}
         {hub && !hub.demo ? <HeatingSettings /> : null}
+        {hub ? <ApplianceSettings /> : null}
 
 
         {hubs.length > 1 ? (
@@ -298,6 +300,20 @@ function HeatingSettings() {
       </Body>
       <Row style={{ marginTop: 10, flexWrap: 'wrap' }}>
         <Button title="Open heating" variant="secondary" icon="thermostat" onPress={() => router.push('/heating')} />
+      </Row>
+    </Card>
+  );
+}
+
+function ApplianceSettings() {
+  return (
+    <Card style={{ marginTop: 10 }}>
+      <Heading style={{ fontSize: 15 }}>TV and appliances</Heading>
+      <Body muted style={{ marginTop: 4 }}>
+        An LG TV, LG ThinQ and Home Connect (Bosch, Siemens, Neff) machines, through the ihost-bridge add-on, which keeps the sign-ins.
+      </Body>
+      <Row style={{ marginTop: 10, flexWrap: 'wrap' }}>
+        <Button title="Open appliances" variant="secondary" icon="washing-machine" onPress={() => router.push('/appliances')} />
       </Row>
     </Card>
   );

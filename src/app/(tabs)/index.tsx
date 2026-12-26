@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 
+import { AppliancesTile } from '@/components/appliances-tile';
 import { DeviceTile } from '@/components/device-tile';
 import { HeatingTile } from '@/components/heating-tile';
 import { HomeHeader } from '@/components/home-header';
@@ -14,10 +15,12 @@ import { pinnedAt } from '@/lib/cube/appearance';
 import { isOn, roomOf } from '@/lib/cube/capabilities';
 import type { Device } from '@/lib/cube/types';
 import { selectActiveHub, useDeviceList, useHub } from '@/lib/hub/store';
+import { TV } from '@/lib/tv';
 import { Text } from '@/components/text';
 import { TAB_BAR_SPACE } from '@/components/tab-bar';
 
 const UNASSIGNED = 'Unassigned';
+const COLUMNS = TV ? 3 : 2;
 
 export default function Home() {
   const c = useColors();
@@ -39,48 +42,89 @@ export default function Home() {
     setRefreshing(false);
   };
 
+  const glance = (
+    <>
+      <HomeHeader hubName={hub?.name} devices={devices} status={status} />
+      <StatusBanner />
+      <WeatherTile />
+      <AppliancesTile />
+      <HeatingTile />
+      <SolarTile />
+      <NetworkTile />
+    </>
+  );
+  const tiles = (
+    <>
+      {devices.length === 0 && status === 'online' ? (
+        <Empty icon="home-search" title="No devices yet" body="Pair devices on the hub and they appear here automatically." />
+      ) : null}
+      {favourites.length ? (
+        <View style={styles.section}>
+          <RoomHeading title="Favourites" />
+          {chunk(favourites, TV ? 2 : 1).map((row, i) => (
+            <TileRow key={i} devices={row} columns={TV ? 2 : 1} wide />
+          ))}
+        </View>
+      ) : null}
+      <View style={TV ? styles.rooms : null}>
+        {sections.map(([room, list]) => {
+          // On a TV small rooms share a row; a room is as wide as its tiles need.
+          const columns = TV ? Math.min(COLUMNS, list.length) : COLUMNS;
+          return (
+            <View key={room} style={TV ? [styles.roomTv, { width: `${(columns / COLUMNS) * 100}%` }] : styles.section}>
+              <RoomHeading title={room} devices={list} />
+              {chunk(list, columns).map((row, i) => (
+                <TileRow key={i} devices={row} columns={columns} />
+              ))}
+            </View>
+          );
+        })}
+      </View>
+      {devices.length > 1 && favourites.length === 0 ? (
+        <Body muted style={styles.hint}>
+          {TV ? 'Open a device and press the star to pin it to Favourites.' : 'Long-press a tile to pin it to Favourites.'}
+        </Body>
+      ) : null}
+    </>
+  );
+
+  // A TV is wide and short: the house at a glance stays on the left while the devices scroll on the right.
+  if (TV) {
+    return (
+      <Screen>
+        <View style={styles.panes}>
+          <ScrollView style={styles.glancePane} contentContainerStyle={styles.pane} showsVerticalScrollIndicator={false}>
+            {glance}
+          </ScrollView>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.pane} showsVerticalScrollIndicator={false}>
+            {tiles}
+          </ScrollView>
+        </View>
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={c.textSecondary} />}>
-        <HomeHeader hubName={hub?.name} devices={devices} status={status} />
-        <StatusBanner />
-        <WeatherTile />
-        <HeatingTile />
-        <SolarTile />
-        <NetworkTile />
-        {devices.length === 0 && status === 'online' ? (
-          <Empty icon="home-search" title="No devices yet" body="Pair devices on the hub and they appear here automatically." />
-        ) : null}
-        {favourites.length ? (
-          <View style={styles.section}>
-            <RoomHeading title="Favourites" />
-            {favourites.map((device) => (
-              <View key={device.serial_number} style={styles.gridRow}>
-                <DeviceTile device={device} wide />
-              </View>
-            ))}
-          </View>
-        ) : null}
-        {sections.map(([room, list]) => (
-          <View key={room} style={styles.section}>
-            <RoomHeading title={room} devices={list} />
-            {chunk(list, 2).map((pair, i) => (
-              <View key={i} style={styles.gridRow}>
-                {pair.map((device) => (
-                  <DeviceTile key={device.serial_number} device={device} />
-                ))}
-                {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
-              </View>
-            ))}
-          </View>
-        ))}
-        {devices.length > 1 && favourites.length === 0 ? (
-          <Body muted style={styles.hint}>
-            Long-press a tile to pin it to Favourites.
-          </Body>
-        ) : null}
+        {glance}
+        {tiles}
       </ScrollView>
     </Screen>
+  );
+}
+
+/** One row of the grid; a short last row keeps its tiles the same width as the rest. */
+function TileRow({ devices, columns, wide }: { devices: Device[]; columns: number; wide?: boolean }) {
+  return (
+    <View style={styles.gridRow}>
+      {devices.map((device) => (
+        <DeviceTile key={device.serial_number} device={device} wide={wide} />
+      ))}
+      {Array.from({ length: columns - devices.length }, (_, i) => (
+        <View key={`gap-${i}`} style={{ flex: 1 }} />
+      ))}
+    </View>
   );
 }
 
@@ -115,6 +159,12 @@ function chunk<T>(list: T[], size: number): T[][] {
 
 const styles = StyleSheet.create({
   content: { padding: 18, paddingBottom: TAB_BAR_SPACE },
+  panes: { flex: 1, flexDirection: 'row', gap: 10 },
+  glancePane: { flexGrow: 0, width: 276 },
+  // Room for the focus ring, which the scroll view would otherwise cut off.
+  pane: { padding: 8, paddingBottom: TAB_BAR_SPACE },
+  rooms: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
+  roomTv: { paddingHorizontal: 6 },
   section: { marginBottom: 0 },
   roomRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 12, marginBottom: 10, marginHorizontal: 4 },
   room: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 },

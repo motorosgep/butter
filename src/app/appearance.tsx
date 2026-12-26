@@ -5,8 +5,9 @@
  * only, so everyone in the house can have their own.
  */
 
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
 import { alpha } from '@/lib/cube/appearance';
 import { Body, Heading, Icon, cardChrome, useColors } from '@/components/ui';

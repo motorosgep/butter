@@ -13,6 +13,7 @@ import { StyleSheet, View } from 'react-native';
 
 
 import { selectActiveHub, useDeviceList, useHub } from '@/lib/hub/store';
+import { TV } from '@/lib/tv';
 import { useForecast } from '@/lib/weather/forecast';
 import { outdoorReading, useNow } from '@/lib/weather/outdoor';
 import { describeCode, localHour, type Forecast } from '@/lib/weather/open-meteo';
@@ -139,11 +140,10 @@ function ForecastTile({ forecast, sensor }: { forecast: Forecast; sensor?: numbe
         ) : null}
       </View>
       <View style={[styles.row, { marginTop: 8, alignItems: 'center' }]}>
-        <Icon name={condition.icon} size={52} color={condition.icon === 'weather-sunny' ? sky.sun : sky.text} />
-        <Text style={[styles.hero, ink, { fontWeight: c.type.hero }]}>{`${Math.round(current.temperature)}°`}</Text>
-        <View style={{ flex: 1 }} />
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={[styles.condition, ink]}>{condition.label}</Text>
+        <Icon name={condition.icon} size={TV ? 38 : 52} color={condition.icon === 'weather-sunny' ? sky.sun : sky.text} />
+        <Text style={[styles.hero, TV && styles.heroTv, ink, { fontWeight: c.type.hero }]}>{`${Math.round(current.temperature)}°`}</Text>
+        <View style={{ flex: 1, alignItems: 'flex-end' }}>
+          <Text numberOfLines={TV ? 2 : undefined} style={[styles.condition, ink, { textAlign: 'right' }]}>{condition.label}</Text>
           {today ? <Text style={[styles.small, ink]}>{`H ${Math.round(today.max)}° · L ${Math.round(today.min)}°`}</Text> : null}
           <Text style={[styles.small, soft]}>{`Feels like ${Math.round(current.feelsLike)}°`}</Text>
         </View>
@@ -177,6 +177,8 @@ const styles = StyleSheet.create({
   pill: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12 },
   pillText: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
   hero: { fontSize: 64, letterSpacing: -3, lineHeight: 70, fontVariant: ['tabular-nums'] },
+  // The TV's glance pane is narrower than a phone.
+  heroTv: { fontSize: 44, letterSpacing: -2, lineHeight: 50 },
   condition: { fontSize: 15, fontWeight: '700' },
   small: { fontSize: 13, lineHeight: 19, fontVariant: ['tabular-nums'] },
   hours: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },

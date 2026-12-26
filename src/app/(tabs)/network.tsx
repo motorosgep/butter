@@ -9,8 +9,9 @@
 
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/pressable';
 import { SecurityCard } from '@/components/security-card';
 import { StatusBanner } from '@/components/status-banner';
 import { TAB_BAR_SPACE } from '@/components/tab-bar';

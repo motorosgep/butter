@@ -6,10 +6,13 @@
  */
 
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { alpha } from '@/lib/cube/appearance';
+import { TV } from '@/lib/tv';
 
+import { Pressable } from './pressable';
+import { Text } from './text';
 import { Icon, cardChrome, useColors } from './ui';
 
 /** Icon per tab route, by its file name in src/app/(tabs). */
@@ -20,7 +23,7 @@ const TAB_ICONS: Record<string, string> = {
 };
 
 /** Bottom padding a tab screen's scroll content needs to clear the bar. */
-export const TAB_BAR_SPACE = 120;
+export const TAB_BAR_SPACE = TV ? 24 : 120;
 
 export function PillTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
   const c = useColors();
@@ -67,7 +70,39 @@ export function PillTabBar({ state, descriptors, navigation, insets }: BottomTab
   );
 }
 
+/** The same tabs on a TV: a rail with names, beside the content instead of over it. */
+export function TvRail({ state, descriptors, navigation }: BottomTabBarProps) {
+  const c = useColors();
+  return (
+    <View accessibilityRole="tablist" style={styles.rail}>
+      {state.routes.map((route, index) => {
+        const current = state.index === index;
+        const label = descriptors[route.key].options.title ?? route.name;
+        const color = current ? c.onState.on : c.textSecondary;
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: current }}
+            accessibilityLabel={label}
+            onPress={() => {
+              const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!current && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+            }}
+            style={[styles.railItem, current ? { backgroundColor: c.state.on } : null]}>
+            <Icon name={TAB_ICONS[route.name] ?? 'circle-outline'} size={24} color={color} />
+            <Text style={[styles.railLabel, { color }]}>{label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  rail: { width: 92, justifyContent: 'center', gap: 14, paddingLeft: 6, paddingRight: 12 },
+  railItem: { height: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  railLabel: { fontSize: 12, fontWeight: '600' },
   wrap: { position: 'absolute', left: 44, right: 44 },
   pill: { flexDirection: 'row', justifyContent: 'space-around', padding: 8, borderRadius: 30 },
   tab: { width: 64, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

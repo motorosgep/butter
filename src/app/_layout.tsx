@@ -14,6 +14,8 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { useColors } from '@/components/ui';
 import { useHub } from '@/lib/hub/store';
+import { TV, TV_EDGE } from '@/lib/tv';
+import { useIdleOverview } from '@/lib/tv-idle';
 import { useAppearance, useSyncSystemScheme } from '@/theme';
 
 export default function RootLayout() {
@@ -23,6 +25,7 @@ export default function RootLayout() {
   const lookHydrated = useAppearance((s) => s.hydrated);
   const hydrateLook = useAppearance((s) => s.hydrate);
   useSyncSystemScheme();
+  useIdleOverview();
   // The themes' typefaces (Plus Jakarta Sans for Butter, Archivo for Bold Blocks). If a file fails to load, screens fall back to the system font rather than wait.
   const [fontsLoaded, fontError] = useFonts({
     Archivo_500Medium,
@@ -50,7 +53,7 @@ export default function RootLayout() {
     );
   }
 
-  return (
+  const stack = (
     <Stack
       screenOptions={{
         headerTintColor: c.text,
@@ -59,6 +62,7 @@ export default function RootLayout() {
       }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
+      <Stack.Screen name="overview" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="onboarding/index" options={{ title: 'Add a hub' }} />
       <Stack.Screen name="onboarding/pair" options={{ title: 'Pair' }} />
       <Stack.Screen name="onboarding/console" options={{ title: 'Hub console', presentation: 'modal' }} />
@@ -68,8 +72,11 @@ export default function RootLayout() {
       <Stack.Screen name="solar" options={{ title: 'Solar' }} />
       <Stack.Screen name="traffic" options={{ title: 'Traffic' }} />
       <Stack.Screen name="heating" options={{ title: 'Heating' }} />
+      <Stack.Screen name="appliances" options={{ title: 'Appliances' }} />
       <Stack.Screen name="appearance" options={{ title: 'Appearance' }} />
       <Stack.Screen name="outside-sensor" options={{ title: 'Outside sensor' }} />
     </Stack>
   );
+  if (!TV) return stack;
+  return <View style={{ flex: 1, paddingHorizontal: TV_EDGE.horizontal, paddingVertical: TV_EDGE.vertical, backgroundColor: c.background }}>{stack}</View>;
 }

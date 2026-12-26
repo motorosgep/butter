@@ -6,14 +6,16 @@
  */
 
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 
 import { activeAccent, alpha, legibleOn, mix } from '@/lib/cube/appearance';
 import { hasCapability, stateValue } from '@/lib/cube/capabilities';
 import type { Device } from '@/lib/cube/types';
+import { TV } from '@/lib/tv';
 import type { StateTone } from '@/theme';
 
+import { Pressable } from './pressable';
 import { Icon, Title, caps, cardChrome, useColors } from './ui';
 import { Text } from '@/components/text';
 
@@ -67,15 +69,18 @@ export function HomeHeader({ hubName, devices, status }: { hubName?: string; dev
           <Text numberOfLines={1} style={[styles.date, { color: legibleOn(c.accent, c.readingShade) }]}>
             {hubName ? `${date} · ${hubName}` : date}
           </Text>
-          <Title style={[styles.title, caps(c)]}>{greeting(now.getHours())}</Title>
+          <Title style={[styles.title, TV && styles.titleTv, caps(c)]}>{greeting(now.getHours())}</Title>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Hubs and settings"
-          onPress={() => router.navigate('/settings')}
-          style={({ pressed }) => [styles.hubButton, { backgroundColor: c.state.on, opacity: pressed ? 0.75 : 1 }, c.shape.borderWidth ? cardChrome(c) : null, c.glow ? { boxShadow: `0px 0px 20px ${alpha(c.state.on, c.glow * 0.8)}` } : null]}>
-          <Icon name="home-outline" size={22} color={c.onState.on} />
-        </Pressable>
+        {/* On a TV the rail beside this already has Settings. */}
+        {TV ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Hubs and settings"
+            onPress={() => router.navigate('/settings')}
+            style={({ pressed }) => [styles.hubButton, { backgroundColor: c.state.on, opacity: pressed ? 0.75 : 1 }, c.shape.borderWidth ? cardChrome(c) : null, c.glow ? { boxShadow: `0px 0px 20px ${alpha(c.state.on, c.glow * 0.8)}` } : null]}>
+            <Icon name="home-outline" size={22} color={c.onState.on} />
+          </Pressable>
+        )}
       </View>
       <View style={styles.chips}>
         {chips.map((chip) => {
@@ -100,6 +105,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   date: { fontSize: 13, fontWeight: '600' },
   title: { fontSize: 32, letterSpacing: -0.6, marginTop: 2 },
+  titleTv: { fontSize: 25 },
   hubButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 11, borderRadius: 14 },

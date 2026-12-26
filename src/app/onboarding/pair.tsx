@@ -8,6 +8,7 @@ import { CubeClient } from '@/lib/cube/client';
 import { hubConsoleUrl } from '@/lib/hub/discovery';
 import { waitForHubToken } from '@/lib/hub/pairing';
 import { useHub } from '@/lib/hub/store';
+import { TV } from '@/lib/tv';
 
 const WEB = Platform.OS === 'web';
 
@@ -75,14 +76,17 @@ export default function Pair() {
         <Card style={{ marginTop: 24 }}>
           <Step
             n={1}
-            title="Open the hub's web console"
+            title={TV ? `On a phone or computer, open ${hubConsoleUrl(baseUrl)}` : "Open the hub's web console"}
             body={
-              WEB
-                ? 'It opens in a new tab. Sign in if the hub asks you to. The bridge keeps asking the hub while you are there.'
-                : "It opens right here in Butter. Sign in if the hub asks you to. Keep Butter open: the hub only shows the dialog while Butter is asking."
+              TV
+                ? "That is the hub's own web console. Sign in if it asks you to, and keep this screen open: the hub only shows the dialog while Butter is asking."
+                : WEB
+                  ? 'It opens in a new tab. Sign in if the hub asks you to. The bridge keeps asking the hub while you are there.'
+                  : "It opens right here in Butter. Sign in if the hub asks you to. Keep Butter open: the hub only shows the dialog while Butter is asking."
             }
           />
-          <Button title="Open console" icon="open-in-new" variant="secondary" onPress={openConsole} style={{ alignSelf: 'flex-start', marginLeft: 38, marginTop: 8 }} />
+          {/* The console needs a pointer, so a TV sends you to a phone or computer instead. */}
+          {TV ? null : <Button title="Open console" icon="open-in-new" variant="secondary" onPress={openConsole} style={{ alignSelf: 'flex-start', marginLeft: 38, marginTop: 8 }} />}
           <View style={{ height: 18 }} />
           <Step
             n={2}
@@ -90,9 +94,14 @@ export default function Pair() {
             body={
               WEB
                 ? 'A dialog titled "Get eWeLink CUBE access token" appears there. Press Allow within five minutes, then come back to this tab.'
-                : 'A dialog titled "Get eWeLink CUBE access token" appears there. Press Allow within five minutes; the console closes on its own once Butter is paired.'
+                : TV
+                  ? 'A dialog titled "Get eWeLink CUBE access token" appears there. Press Allow within five minutes and this TV opens your home.'
+                  : 'A dialog titled "Get eWeLink CUBE access token" appears there. Press Allow within five minutes; the console closes on its own once Butter is paired.'
             }
           />
+          <Body muted style={{ marginLeft: 38, marginTop: 10 }}>
+            No dialog? After Cancel, the console keeps it hidden for three minutes. Wait, or open the console in another browser.
+          </Body>
         </Card>
 
         <Card style={{ marginTop: 14 }}>

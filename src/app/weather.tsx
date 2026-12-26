@@ -5,12 +5,13 @@
 
 import { Stack, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 
 import { Image } from 'expo-image';
 
 import { svgUri } from '@/components/chart';
+import { Pressable } from '@/components/pressable';
 import { Body, Button, Card, Empty, Heading, Icon, Row, Screen, useColors } from '@/components/ui';
 import { SkyBackdrop } from '@/components/weather-tile';
 import { outdoorReading, useNow } from '@/lib/weather/outdoor';

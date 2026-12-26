@@ -24,6 +24,11 @@
       "extends": "preview",
       "ios": { "simulator": true }
     },
+    "tv": {
+      "extends": "preview",
+      "channel": "tv",
+      "env": { "BUTTER_TV": "1" }
+    },
     "production": {
       "autoIncrement": true,
       "channel": "production"
